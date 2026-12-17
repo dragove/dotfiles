@@ -14,10 +14,9 @@ command = "/usr/bin/noctalia-greeter-session -- --session niri"
 user = "greeter"
 
 [initial_session]
-# Autologin: boot straight into niri as dove, no greeter.
+# Autologin: boot straight into umbriel as dove, no greeter.
 # Runs exactly once per boot (greetd runfile /run/greetd.run); after logout the
 # greeter above appears. Delete /run/greetd.run to force it again without reboot.
-# -l: greetd already sourced /etc/profile + ~/.profile (source_profile = true),
-# so tell niri-session not to re-exec a login shell.
-command = "niri-session -l"
+# start-umbriel re-enters the login shell itself, so no -l flag is needed.
+command = "/usr/bin/start-umbriel"
 user = "dove"

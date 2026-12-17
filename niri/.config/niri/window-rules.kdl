@@ -131,6 +131,12 @@ window-rule {
     open-floating true
 }
 
+// 新建 DING：独立对话框，平铺会被拉伸成整列
+window-rule {
+    match title="^新建DING$" app-id=r#"^[Cc]om\.alibabainc\.dingtalk$"#
+    open-floating true
+}
+
 // @ 选人面板 / 头像资料卡（Qt 弹窗，标题统一为 "Form"）：平铺会被拉伸
 // open-focused false：抢焦点会触发 warp-mouse-to-focus 把鼠标拉进弹窗，钉钉随即收起它
 window-rule {

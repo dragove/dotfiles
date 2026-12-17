@@ -4,11 +4,11 @@
 # 文档 https://docs.noctalia.dev/umbriel/      校验: umbriel config validate
 #
 # niri 有、umbriel 表达不了的能力（下文对应位置也标了）：
-#   · 按窗口屏蔽录屏（block-out-from "screencast"）与「录制目标」高亮
-#   · 按窗口 scroll-factor / min-width / default-column-width {}（交给应用定宽）
+#   · 按窗口的鼠标滚轮 scroll-factor（只有 touchpad_scroll_factor）、min-width、
+#     default-column-width {}（交给应用定宽）
 #   · screenshot-path、recent-windows 高亮、draw-border-with-background、
-#     clip-to-geometry、tiled-state，以及 debug honor-xdg-activation-with-invalid-serial
-#     （最后一条用 general.focus_on_activate 近似）
+#     clip-to-geometry、tiled-state、debug render-drm-device，以及
+#     debug honor-xdg-activation-with-invalid-serial（用 general.focus_on_activate 近似）
 # 反过来，umbriel 有而 niri 没有的（窗口模糊、scratchpad、tab 组、effects）保留在下面。
 # ==============================================================================
 
@@ -19,8 +19,7 @@ files = []
 files = ["noctalia.toml"]            # Noctalia 主题模板写出的配色；缺失时忽略
 
 # ----------------------------------------------------------------- 会话
-# niri: spawn-at-startup "noctalia" / "fcitx5 -d" / "udiskie -a -t" / "phonto <壁纸>"
-# phonto 那条按设备区分：只有装了 phonto 的机器才跑（见 niri 同处注释）
+# niri: spawn-at-startup "noctalia" / "fcitx5 -d" / "udiskie -a -t"
 # （niri 另有一条 spawn-sh 把环境导入 systemd/dbus；umbriel 的 [environment] 会自动
 #   发布到 systemd user manager 与 D-Bus，因此不需要那条命令）
 [general]
@@ -28,7 +27,6 @@ autostart = [
   "LC_ALL=zh_CN.UTF-8 noctalia",  # 语言只跟 POSIX locale 走；同时决定农历插件的中文
   "fcitx5 -d",
   "udiskie -a -t",
-  "command -v phonto >/dev/null 2>&1 && phonto /home/dove/Pictures/Wallpaper/hatsune-miku-night-vp9.webm",  # 仅装了 phonto 的设备
 ]
 xwayland = true                      # niri: xwayland-satellite {}
 xwayland_native_resolution = true    # 4K@scale2 下 X11 应用保持清晰
@@ -39,8 +37,8 @@ focus_on_activate = true             # niri: debug honor-xdg-activation-with-inv
 # niri 的 output 段名本来就是 "<make> <model> <serial>"，与 umbriel 的身份串同一格式；
 # 缺失的部分 umbriel 用 Unknown 补（和 niri 显示的 "AU Optronics 0x26A4 Unknown" 一致）。
 # transform 都是 normal，即 umbriel 默认值，故省略。
-[output."Xiaomi Corporation Mi Monitor 0x00000004"]   # niri: 3840x2160@160 scale 2 @0,0
-mode = "3840x2160@160.000"
+[output."Xiaomi Corporation Mi Monitor 0x00000004"]   # niri: 3840x2160@119.880 scale 2 @0,0
+mode = "3840x2160@119.880"
 scale = 2
 position = [0, 0]
 
@@ -96,10 +94,11 @@ numlock_toggle = true                # niri: numlock
 tap = true                           # niri: tap
 natural_scroll = true                # niri: natural-scroll
 disable_while_typing = true          # niri: dwt
-# niri 的 touchpad "drag true"（触摸板拖拽）在 umbriel 里没有开关，故不写
+tap_and_drag = true                  # niri: drag（tap-and-drag）
 
 [input.focus]
-follows_mouse = true                 # niri: focus-follows-mouse
+follows_mouse = "sloppy"             # niri: focus-follows-mouse
+follows_mouse_max_scroll = 0.0       # niri: max-scroll-amount="0%"（只对完整可见的窗口生效）
 
 # ----------------------------------------------------------------- 外观
 [appearance]
@@ -142,14 +141,9 @@ extent_presets = [0.33333, 0.5, 0.66667]  # niri: preset-column-widths 1/3、1/2
 # primary 与 secondary 的 extent 动作共用这份列表（niri 的列宽/行高预设）
 
 [layout.scrolling]
-default_extent_fraction = 1.0        # niri window-rules 全局 open-maximized true
-center_focused = "always"            # niri: center-focused-column "always"
+default_extent_fraction = 0.5        # niri layout: default-column-width { proportion 0.5 }
+center_focused = "on_overflow"       # niri: center-focused-column "on-overflow"
 center_underfull_strip = true
-
-# ----------------------------------------------------------------- 工作区
-# niri: Telegram 规则里的 open-on-workspace "chat"（具名工作区按需出现）
-[[workspace]]
-name = "chat"
 
 # ==============================================================================
 # 窗口规则（逐条对齐 niri window-rules.kdl；niri 的全局规则落在 [layout]/[appearance]）
@@ -161,46 +155,69 @@ name = "chat"
 blur = true
 blur_optimized = false
 
+# 全局：所有窗口最大化打开（niri window-rules: open-maximized true）
+# umbriel 的 default_maximize 对浮动窗口同样生效（会铺满可用区域），而 open 时 floating 状态
+# 还没应用规则里的 default_floating，无法用 match.is_floating 排除，故每条浮动规则自行写
+# default_maximize = false 退出。
+[[window_rule]]
+default_maximize = true
+
+# 正在被录制的窗口加红框（niri: match is-window-cast-target 的 focus-ring/border 配色）
+[[window_rule]]
+match.is_cast_target = true
+border_color_focused = "#f38ba8FF"
+border_color_unfocused = "#7d0d2dFF"
+
 # niri 通用浮动：文件对话框 / 图片查看器
 [[window_rule]]
 match.title = "^(Open File|Select a File|Choose wallpaper|Open Folder|Save As|Library)(.*)$"
 default_floating = true
+default_maximize = false
 
 [[window_rule]]                      # niri: match app-id="imv" / "Waydroid" / title="flutter picker"
-match.app_id = "^(imv|Waydroid)$"
+match.app_id = "^(imv|Waydroid)$|^waydroid[.]"   # waydroid[.]: 安卓应用窗口 app_id = waydroid.<包名>
 default_floating = true
+default_maximize = false
 
 [[window_rule]]
 match.title = "flutter picker"
 default_floating = true
+default_maximize = false
 
 # Firefox 画中画：浮动 + 固定尺寸 + 左下角
 [[window_rule]]
 match.app_id = "firefox$"
 match.title = "^Picture-in-Picture$"
 default_floating = true
+default_maximize = false
 default_floating_size_px = { width = 480, height = 270 }
 default_position = { x = 32, y = 32, anchor = "bottom_left" }
 
-# QQ：图片查看器 / 聊天记录（niri: 0.6 x 0.85）
+# Firefox 触屏滚动慢一点（niri: scroll-factor 0.75；umbriel 的窗口级开关只管触摸板）
+[[window_rule]]
+match.app_id = "firefox$"
+touchpad_scroll_factor = 0.75
+
+# QQ：图片查看器 / 聊天记录（浮动，尺寸由 QQ 自己决定；niri 的 0.6 x 0.85 只作用于平铺列）
 [[window_rule]]
 match.app_id = "^QQ$"
 match.title = "图片查看器|的聊天记录$"
 default_floating = true
-default_floating_size = { width = 0.6, height = 0.85 }
+default_maximize = false
 
-# 微信：图片和视频（与 QQ 的图片查看器同一套尺寸）
+# 微信：图片和视频（与 QQ 的图片查看器同一套处理）
 [[window_rule]]
 match.app_id = "^wechat$"
 match.title = "图片和视频"
 default_floating = true
-default_floating_size = { width = 0.6, height = 0.85 }
+default_maximize = false
 
 # QQ 登录/扫码界面（niri: 480x400）
 [[window_rule]]
 match.app_id = "^QQ$"
 match.title = "登录|账号|扫码"
 default_floating = true
+default_maximize = false
 default_floating_size_px = { width = 480, height = 400 }
 
 # 微信登录/授权弹窗（niri: 420x320）
@@ -208,6 +225,7 @@ default_floating_size_px = { width = 480, height = 400 }
 match.app_id = "^wechat$"
 match.title = "登录|授权|扫码"
 default_floating = true
+default_maximize = false
 default_floating_size_px = { width = 420, height = 320 }
 
 # 微信搜索框不抢焦点，防止弹窗关闭（niri 原样搬来；niri 那边匹配的是旧版标题 ^wechat$）
@@ -216,17 +234,28 @@ match.app_id = "^wechat$"
 match.title = "^wechat$"
 default_focused = false
 
-# 钉钉：主菜单面板 / 分享的图片
+# 钉钉：主菜单面板 / 分享的图片 / 内部窗口（标题就是包名，多为透明的空白载体）
 [[window_rule]]
-match.app_id = "^com.alibabainc.dingtalk$"
-match.title = "MainMenuPanelView|分享的图片"
+match.app_id = "^[Cc]om[.]alibabainc[.]dingtalk$"
+match.title = "MainMenuPanelView|分享的图片|com[.]alibabainc[.]dingtalk"
 default_floating = true
+default_maximize = false
 
-# Telegram 主窗口开到 chat 工作区（排除媒体查看器：niri 用 exclude，这里用否定前瞻）
+# 钉钉：新建 DING 对话框
 [[window_rule]]
-match.app_id = "^org[.]telegram[.]desktop$"
-match.title = "^(?!Media viewer$)"
-default_workspace = "chat"
+match.app_id = "^[Cc]om[.]alibabainc[.]dingtalk$"
+match.title = "^新建DING$"
+default_floating = true
+default_maximize = false
+
+# 钉钉：@ 选人面板 / 头像资料卡（Qt 弹窗，标题统一为 Form）
+# 不抢焦点：抢焦点会触发 cursor.follows_focus 把鼠标拉进弹窗，钉钉随即收起它
+[[window_rule]]
+match.app_id = "^[Cc]om[.]alibabainc[.]dingtalk$"
+match.title = "^Form$"
+default_floating = true
+default_maximize = false
+default_focused = false
 
 # Telegram 媒体查看器不全屏
 [[window_rule]]
@@ -235,21 +264,23 @@ match.title = "^Media viewer$"
 default_fullscreen = false
 
 # 浏览器 / 文件管理器 / Electron 应用等：niri 那几条 open-maximized 与全局规则重复，
-# 已由上面的 default_extent_fraction = 1.0 覆盖，这里不再逐条列出。
-# niri 给 firefox/mpv 的 scroll-factor 0.75 无对应键。
+# 已由上面的 default_maximize = true 覆盖，这里不再逐条列出。
 
 # Thunar 重命名对话框
 [[window_rule]]
 match.app_id = "^thunar$"
 match.title = "^Rename "
 default_floating = true
+default_maximize = false
 default_floating_size_px = { width = 500, height = 200 }
 
 # mpv：浮动 + 该窗口启用 VRR
 [[window_rule]]
 match.app_id = "^mpv$"
 default_floating = true
+default_maximize = false
 vrr = "always"
+touchpad_scroll_factor = 0.75        # niri: scroll-factor 0.75
 
 # OBS：niri 的 min-width 876 无对应键（只能力度不同的默认宽度，故不写）
 
@@ -267,17 +298,20 @@ default_focused = false
 match.app_id = "^gimp"
 match.title = "Preferences"
 default_floating = true
+default_maximize = false
 
 # 系统工具：浮动 + 1200x800
 [[window_rule]]
 match.app_id = "^(pavucontrol-qt|org[.]pulseaudio[.]pavucontrol|blueman-manager|blueman-services|qt5ct|qt6ct|xarchiver|org[.]gnome[.]DiskUtility|org[.]qbittorrent[.]qBittorrent|org[.]manjaro[.]pamac[.]manager)$"
 default_floating = true
+default_maximize = false
 default_floating_size_px = { width = 1200, height = 800 }
 
 # 计算器：浮动 + 右下角
 [[window_rule]]
 match.app_id = "^galculator$"
 default_floating = true
+default_maximize = false
 default_floating_size_px = { width = 400, height = 320 }
 default_position = { x = 5, y = 5, anchor = "bottom_right" }
 
@@ -285,21 +319,25 @@ default_position = { x = 5, y = 5, anchor = "bottom_right" }
 [[window_rule]]
 match.app_id = "^org[.]fcitx[.]fcitx5-config-qt$"
 default_floating = true
+default_maximize = false
 default_floating_size_px = { width = 640, height = 400 }
 
 # xdg 文件选择对话框
 [[window_rule]]
 match.app_id = "^(xdg-desktop-portal-gtk|xdg-desktop-portal-wlr)$"
 default_floating = true
+default_maximize = false
 default_floating_size_px = { width = 1280, height = 800 }
 
 # Steam 通知气泡右下角（niri 另有 block-out-from screen-capture，umbriel 无对应）
 [[window_rule]]
 match.app_id = "^steam$"
 match.title = "^notificationtoasts_[0-9]+_desktop$"
+block_capture = true
 default_position = { x = 10, y = 10, anchor = "bottom_right" }
 default_focused = false
 default_pinned = true
+default_maximize = false
 
 # Steam Proton 游戏启用 VRR
 [[window_rule]]
@@ -316,6 +354,7 @@ default_focused = true
 [[window_rule]]
 match.app_id = "^dropdown$"
 default_floating = true
+default_maximize = false
 default_floating_size = { width = 0.8, height = 0.5 }
 default_position = { x = 0, y = 0, anchor = "top" }
 
@@ -325,11 +364,13 @@ default_position = { x = 0, y = 0, anchor = "top" }
 [[window_rule]]
 match.app_id = "^(Pinentry-gtk|Tk|wev)$"
 default_floating = true
+default_maximize = false
 
 # KDE Connect 演示指针覆盖层
 [[window_rule]]
 match.app_id = "org[.]kde[.]kdeconnect[.]daemon"
 default_floating = true
+default_maximize = false
 default_fullscreen = false
 default_position = { x = 0, y = 0, anchor = "top_left" }
 
@@ -337,17 +378,18 @@ default_position = { x = 0, y = 0, anchor = "top_left" }
 [[window_rule]]
 match.app_id = "^dev[.]noctalia[.]Noctalia$"
 default_floating = true
+default_maximize = false
 default_floating_size_px = { width = 1080, height = 920 }
 
 # Umbriel 自己的共享选择器（niri 没有这个窗口）
 [[window_rule]]
 match.app_id = "^dev[.]noctalia[.]UmbrielSharePicker$"
 default_floating = true
+default_maximize = false
 default_floating_size_px = { width = 800, height = 600 }
 
-# niri 还把这些窗口排除出录屏（umbriel 无此能力）：QQ / wechat / telegram /
-# keepassxc / gnome.World.Secrets / scrcpy / dingtalk；
-# niri 的「录制目标」高亮（focus-ring/border/tab-indicator 变红）同样无对应。
+# 上方的 block_capture 与录制目标红框替代了 niri 的 block-out-from 与
+# tab-indicator 变色（umbriel 的 tab bar 没有窗口级配色）。
 
 # ----------------------------------------------------------------- 图层规则（Noctalia 面板模糊）
 # 命名空间列表抄自 niri 的 layer-rule，额外保留 Noctalia 的 desktop-widget 面板
@@ -364,35 +406,35 @@ blur_optimized = false
 [keybinds]
 
 # 应用 / 会话
-"Mod+Return" = { action = "spawn:kitty", repeat = false }
+"Mod+Return" = { action = "spawn kitty", repeat = false }
 # 文件管理器：按系统默认处理器无参启动（保留其默认行为），回退 dolphin
-"Mod+E" = { action = "spawn:d=$(xdg-mime query default inode/directory); [ -n \"$d\" ] && gtk-launch \"$d\" || dolphin", repeat = false }
-"Alt+Space" = "spawn:noctalia msg panel-toggle launcher"
+"Mod+E" = { action = "spawn d=$(xdg-mime query default inode/directory); [ -n \"$d\" ] && gtk-launch \"$d\" || dolphin", repeat = false }
+"Alt+Space" = "spawn noctalia msg panel-toggle launcher"
 "Mod+Shift+Slash" = "cheatsheet-toggle"
-"Mod+V" = "spawn:noctalia msg panel-toggle clipboard"
-"Mod+Alt+L" = "spawn:noctalia msg session lock"
-"Mod+Shift+S" = "spawn:mark-shot"
-"Mod+Ctrl+Shift+S" = "spawn:mark-shot -m -f -t s"
-"Print" = "spawn:mark-shot -m -f -t s"
-"Ctrl+Print" = "spawn:mark-shot -m -f -t s"
-"Alt+Print" = "spawn:mark-shot -m -f -t s"
-"Mod+grave" = { action = "spawn:kitten quick-access-terminal --detach", repeat = false }
+"Mod+V" = "spawn noctalia msg panel-toggle clipboard"
+"Mod+Alt+L" = "spawn noctalia msg session lock"
+"Mod+Shift+S" = "spawn mark-shot"
+"Mod+Ctrl+Shift+S" = "spawn mark-shot -m -f -t s"
+"Print" = "spawn mark-shot -m -f -t s"
+"Ctrl+Print" = "spawn mark-shot -m -f -t s"
+"Alt+Print" = "spawn mark-shot -m -f -t s"
+"Mod+grave" = { action = "spawn kitten quick-access-terminal --detach", repeat = false }
 "Mod+Escape" = { action = "shortcuts-inhibit-toggle", allow_when_inhibited = true, repeat = false }
 "Mod+Shift+E" = "session-quit"
 "Ctrl+Alt+Delete" = "session-quit"
 "Mod+Shift+P" = "dpms-off"
 
 # 音量 / 亮度 / 媒体键（Noctalia + playerctl）
-"XF86AudioRaiseVolume" = { action = "spawn:noctalia msg volume-up", allow_when_locked = true }
-"XF86AudioLowerVolume" = { action = "spawn:noctalia msg volume-down", allow_when_locked = true }
-"XF86AudioMute" = { action = "spawn:noctalia msg volume-mute", allow_when_locked = true }
-"XF86AudioMicMute" = { action = "spawn:noctalia msg mic-mute", allow_when_locked = true }
-"XF86MonBrightnessUp" = { action = "spawn:noctalia msg brightness-up", allow_when_locked = true }
-"XF86MonBrightnessDown" = { action = "spawn:noctalia msg brightness-down", allow_when_locked = true }
-"XF86AudioPlay" = { action = "spawn:playerctl play-pause", allow_when_locked = true }
-"XF86AudioStop" = { action = "spawn:playerctl stop", allow_when_locked = true }
-"XF86AudioPrev" = { action = "spawn:playerctl previous", allow_when_locked = true }
-"XF86AudioNext" = { action = "spawn:playerctl next", allow_when_locked = true }
+"XF86AudioRaiseVolume" = { action = "spawn noctalia msg volume-up", allow_when_locked = true }
+"XF86AudioLowerVolume" = { action = "spawn noctalia msg volume-down", allow_when_locked = true }
+"XF86AudioMute" = { action = "spawn noctalia msg volume-mute", allow_when_locked = true }
+"XF86AudioMicMute" = { action = "spawn noctalia msg mic-mute", allow_when_locked = true }
+"XF86MonBrightnessUp" = { action = "spawn noctalia msg brightness-up", allow_when_locked = true }
+"XF86MonBrightnessDown" = { action = "spawn noctalia msg brightness-down", allow_when_locked = true }
+"XF86AudioPlay" = { action = "spawn playerctl play-pause", allow_when_locked = true }
+"XF86AudioStop" = { action = "spawn playerctl stop", allow_when_locked = true }
+"XF86AudioPrev" = { action = "spawn playerctl previous", allow_when_locked = true }
+"XF86AudioNext" = { action = "spawn playerctl next", allow_when_locked = true }
 
 # 焦点
 "Mod+O" = { action = "overview-toggle", repeat = false }
@@ -436,40 +478,40 @@ blur_optimized = false
 "Mod+Shift+WheelUp" = { action = "workspace-previous", cooldown_ms = 150 }
 "Mod+Shift+WheelDown" = { action = "workspace-next", cooldown_ms = 150 }
 
-"Mod+1" = "workspace-switch:1"
-"Mod+2" = "workspace-switch:2"
-"Mod+3" = "workspace-switch:3"
-"Mod+4" = "workspace-switch:4"
-"Mod+5" = "workspace-switch:5"
-"Mod+6" = "workspace-switch:6"
-"Mod+7" = "workspace-switch:7"
-"Mod+8" = "workspace-switch:8"
-"Mod+9" = "workspace-switch:9"
-"Mod+Shift+1" = "column-move-to-workspace:1"
-"Mod+Shift+2" = "column-move-to-workspace:2"
-"Mod+Shift+3" = "column-move-to-workspace:3"
-"Mod+Shift+4" = "column-move-to-workspace:4"
-"Mod+Shift+5" = "column-move-to-workspace:5"
-"Mod+Shift+6" = "column-move-to-workspace:6"
-"Mod+Shift+7" = "column-move-to-workspace:7"
-"Mod+Shift+8" = "column-move-to-workspace:8"
-"Mod+Shift+9" = "column-move-to-workspace:9"
+"Mod+1" = "workspace-switch --index 1"
+"Mod+2" = "workspace-switch --index 2"
+"Mod+3" = "workspace-switch --index 3"
+"Mod+4" = "workspace-switch --index 4"
+"Mod+5" = "workspace-switch --index 5"
+"Mod+6" = "workspace-switch --index 6"
+"Mod+7" = "workspace-switch --index 7"
+"Mod+8" = "workspace-switch --index 8"
+"Mod+9" = "workspace-switch --index 9"
+"Mod+Shift+1" = "column-move-to-workspace --index 1"
+"Mod+Shift+2" = "column-move-to-workspace --index 2"
+"Mod+Shift+3" = "column-move-to-workspace --index 3"
+"Mod+Shift+4" = "column-move-to-workspace --index 4"
+"Mod+Shift+5" = "column-move-to-workspace --index 5"
+"Mod+Shift+6" = "column-move-to-workspace --index 6"
+"Mod+Shift+7" = "column-move-to-workspace --index 7"
+"Mod+Shift+8" = "column-move-to-workspace --index 8"
+"Mod+Shift+9" = "column-move-to-workspace --index 9"
 
 # 窗口收进 / 抽出
 "Mod+BracketLeft" = "window-consume-or-expel-left"
 "Mod+BracketRight" = "window-consume-or-expel-right"
-# niri 这两键分别是 consume-window-into-column / expel-window-from-column，
-# umbriel 没有「只抽出」的动作，用最接近的收进动作代替
-"Mod+Comma" = "window-consume-left"
-"Mod+Period" = "window-consume-right"
+# niri: consume-window-into-column（把右边一列的窗口拉进本列）
+"Mod+Comma" = "window-consume-from-right"
+# niri: expel-window-from-column；umbriel 没有纯抽出动作，用「抽出或并入右侧」代替
+"Mod+Period" = "window-consume-or-expel-right"
 
 # 尺寸 / 状态
 "Mod+R" = "window-cycle-primary-extent"
 "Mod+Shift+R" = "window-cycle-secondary-extent"
-"Mod+Minus" = "window-modify-primary-extent:-0.1"
-"Mod+Equal" = "window-modify-primary-extent:0.1"
-"Mod+Shift+Minus" = "window-modify-secondary-extent:-0.1"
-"Mod+Shift+Equal" = "window-modify-secondary-extent:0.1"
+"Mod+Minus" = "window-modify-primary-extent -0.1"
+"Mod+Equal" = "window-modify-primary-extent 0.1"
+"Mod+Shift+Minus" = "window-modify-secondary-extent -0.1"
+"Mod+Shift+Equal" = "window-modify-secondary-extent 0.1"
 "Mod+C" = "column-center"
 "Mod+Shift+Space" = { action = "window-toggle-floating", repeat = false }
 "Mod+Ctrl+Space" = { action = "window-focus-switch-floating", repeat = false }
