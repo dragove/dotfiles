@@ -1,0 +1,64 @@
+niri/.config/niri/window-rules.kdl
+  s_255872af075c60::t_98104bb284740f 134-139
+umbriel/.config/umbriel/config.toml
+  s_10525d2fe1186b::t_fd92dab5986f8c 145
+  s_255872af075c60::t_43b78fbccc51e9 244,247-248,250-251,254,391
+  s_822d7f1576ebbf::t_7637f2a9f4af82 159-170,175,180,185,192,196-201,206,208,213,220,228,237,239-240,242,249,255,257-258,267,274,281,283,301,307,314,322,329,336,340,357,367,373,381,388
+  s_9a1dd507486f67::t_e7c7c8ad1c4986 178
+  s_10525d2fe1186b::t_35f4f2a59f36b9 144
+  s_822d7f1576ebbf::t_25ce4d43477565 158
+  s_255872af075c60::t_4186122d2d3ed4 246
+  s_255872af075c60::t_6bc7c67ae1ce6e 252-253
+  s_822d7f1576ebbf::t_b34216ef1f017f 256
+  s_255872af075c60::t_41feda2851c0d5 392
+greetd/etc/greetd/config.toml
+  s_3ddde4d65a37ca::t_686063476e0410 17,20-21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c8c56edf7c1ba2aac5ed64e5894d5ee894dc0c7c",
+  "prompts": {},
+  "sessions": {
+    "s_10525d2fe1186b": {
+      "agent_id": {
+        "tool": "pi",
+        "id": "01a25f27-9fb1-700a-ac10-1ac24dba73a1",
+        "model": "deepseek-flash"
+      },
+      "human_author": "dragove <dragove@qq.com>"
+    },
+    "s_255872af075c60": {
+      "agent_id": {
+        "tool": "pi",
+        "id": "01a24e40-65c1-7337-a4ff-7c2f38639b9a",
+        "model": "deepseek-v4-flash"
+      },
+      "human_author": "dragove <dragove@qq.com>"
+    },
+    "s_3ddde4d65a37ca": {
+      "agent_id": {
+        "tool": "pi",
+        "id": "01a25daf-b620-7132-b415-569b03a6f6c4",
+        "model": "deepseek-flash"
+      },
+      "human_author": "dragove <dragove@qq.com>"
+    },
+    "s_822d7f1576ebbf": {
+      "agent_id": {
+        "tool": "pi",
+        "id": "01a25dcf-a025-71fe-a9fe-b80991a2c9ec",
+        "model": "deepseek-flash"
+      },
+      "human_author": "dragove <dragove@qq.com>"
+    },
+    "s_9a1dd507486f67": {
+      "agent_id": {
+        "tool": "pi",
+        "id": "01a25e4c-3860-70c1-b230-4dd1e5993db8",
+        "model": "deepseek-flash"
+      },
+      "human_author": "dragove <dragove@qq.com>"
+    }
+  }
+}
